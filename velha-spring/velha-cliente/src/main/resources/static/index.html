@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Jogo da Velha - RMI</title>
+<style>
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #1e1e2f;
+        color: #f0f0f0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 30px;
+    }
+    h1 { margin-bottom: 5px; }
+    #status {
+        font-size: 18px;
+        margin: 10px 0 20px 0;
+        min-height: 24px;
+        text-align: center;
+    }
+    #tabuleiro {
+        display: grid;
+        grid-template-columns: repeat(3, 100px);
+        grid-template-rows: repeat(3, 100px);
+        gap: 6px;
+    }
+    .casa {
+        background: #2c2c44;
+        border: 2px solid #44445e;
+        font-size: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        user-select: none;
+        border-radius: 8px;
+        transition: background 0.15s;
+    }
+    .casa:hover { background: #3a3a5a; }
+    .casa.x { color: #4fc3f7; }
+    .casa.o { color: #ff8a65; }
+    #info {
+        margin-top: 18px;
+        font-size: 14px;
+        color: #aaaacb;
+        text-align: center;
+    }
+    button {
+        margin-top: 18px;
+        padding: 8px 18px;
+        font-size: 14px;
+        border: none;
+        border-radius: 6px;
+        background: #4fc3f7;
+        color: #102027;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    button:hover { background: #81d4fa; }
+</style>
+</head>
+<body>
+<h1>Jogo da Velha &mdash; RMI</h1>
+<div id="status">Carregando...</div>
+<div id="tabuleiro"></div>
+<button id="btnReiniciar">Reiniciar partida</button>
+<div id="info"></div>
+
+<script>
+const tabuleiroEl = document.getElementById("tabuleiro");
+const statusEl = document.getElementById("status");
+const infoEl = document.getElementById("info");
+
+for (let i = 0; i < 9; i++) {
+    const casa = document.createElement("div");
+    casa.className = "casa";
+    casa.dataset.pos = i;
+    casa.addEventListener("click", () => jogar(i));
+    tabuleiroEl.appendChild(casa);
+}
+
+async function jogar(pos) {
+    await fetch("/api/jogar?pos=" + pos, { method: "POST" });
+    atualizar();
+}
+
+document.getElementById("btnReiniciar").addEventListener("click", async () => {
+    await fetch("/api/reiniciar", { method: "POST" });
+    atualizar();
+});
+
+function textoStatus(estado) {
+    if (estado.meuId === -1) {
+        return "Não foi possível conectar: partida já está cheia (2 jogadores).";
+    }
+    switch (estado.status) {
+        case "AGUARDANDO":
+            return "Aguardando o outro jogador conectar...";
+        case "EM_ANDAMENTO":
+            if (estado.vez === estado.meuId) {
+                return "Sua vez! Você é " + estado.simbolo;
+            } else {
+                return "Vez de " + (estado.nomeAdversario || "adversário") + " (" + (estado.meuId === 1 ? "O" : "X") + ")";
+            }
+        case "VITORIA_X":
+            return (estado.meuId === 1 ? "Você venceu!" : (estado.nomeJogador1 || "Jogador 1") + " venceu!") + " (X)";
+        case "VITORIA_O":
+            return (estado.meuId === 2 ? "Você venceu!" : (estado.nomeJogador2 || "Jogador 2") + " venceu!") + " (O)";
+        case "EMPATE":
+            return "Empate!";
+        default:
+            return estado.status;
+    }
+}
+
+async function atualizar() {
+    try {
+        const resp = await fetch("/api/estado");
+        const estado = await resp.json();
+
+        statusEl.textContent = textoStatus(estado);
+
+        const casas = tabuleiroEl.querySelectorAll(".casa");
+        casas.forEach((casa, i) => {
+            const valor = estado.tabuleiro[i];
+            casa.textContent = valor;
+            casa.classList.remove("x", "o");
+            if (valor === "X") casa.classList.add("x");
+            if (valor === "O") casa.classList.add("o");
+        });
+
+        infoEl.textContent = "Você: " + estado.meuNome + " (" + (estado.simbolo || "?") + ") | " +
+            "Adversário: " + (estado.nomeAdversario || "aguardando...");
+    } catch (e) {
+        statusEl.textContent = "Erro ao consultar o servidor.";
+    }
+}
+
+atualizar();
+setInterval(atualizar, 1000);
+</script>
+</body>
+</html>

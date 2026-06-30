@@ -1,0 +1,4 @@
+velha\comum\VelhaInterface.class
+velha\servidor\VelhaServidorImpl.class
+velha\servidor\ServidorApplication$RmiRunner.class
+velha\servidor\ServidorApplication.class

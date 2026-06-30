@@ -1,0 +1,5 @@
+velha\comum\VelhaInterface.class
+velha\cliente\ClienteApplication.class
+velha\cliente\EstadoDTO.class
+velha\cliente\GameClientService.class
+velha\cliente\VelhaController.class
